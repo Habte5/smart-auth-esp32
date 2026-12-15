@@ -1,3 +1,4 @@
+
 # Smart Authentication System — ESP32-S3
 
 **Programming 3 Final Project — Fall 2026**
@@ -13,7 +14,7 @@ A 4-digit keypad lock built on the ESP32-S3. Type the right code and the RGB LED
 
 ## Circuit Photo
 
-![Circuit](images/circuit.jpg)
+<img width="500" alt="Circuit photo" src="https://github.com/user-attachments/assets/f9d8bdc5-c14b-42bd-8d12-d9f343427d0a" />
 
 ---
 
@@ -58,40 +59,3 @@ When either side pulls the line LOW the MOSFET passes the LOW across. When nobod
 |---|---|---|---|---|
 | Idle | boot / after a cycle | Blue | `Enter Key Code:` + `*` per digit | `System running...` every ~2 s |
 | Access Granted | correct PIN | Green (5 s) | `Access Granted!` → Accel → Gyro → Temp (3 s each) | `Access Granted` + live accel/gyro/temp |
-| Access Denied | wrong PIN | Red (2 s) | `Access Denied!` → back to idle | `Access Denied` |
-| Clear | `*` key | Blue | `Cleared!` (1 s) → `Enter Key Code:` | `PIN entry cleared.` |
-
-## Code Structure (Multi-File HAL)
-
-```
-smart_auth/
-├── CMakeLists.txt
-└── main/
-    ├── CMakeLists.txt     registers main.c, io_hal.c, i2c_devices.c
-    ├── main.c             pin check logic, states and timing
-    ├── io_hal.h / .c      keypad scanning + debounce, rgb led colours
-    └── i2c_devices.h / .c shared i2c bus, mpu6050 read, lcd1602 driver
-```
-
-`main.c` only has the logic. All the hardware stuff is in the HAL files so `main.c` just calls things like `keypad_read()`, `rgb_green()`, `lcd_line()` and `mpu_read()`.
-
-## Build & Flash
-
-ESP-IDF v5.2+:
-```
-idf.py set-target esp32s3
-idf.py build flash monitor
-```
-The default PIN is `1234` (change `password` in `main.c`).
-
----
-
-## Problems I Ran Into
-
-| Problem | Cause | Fix |
-|---|---|---|
-| I²C scan found 0 devices | MPU SCL was on the 2N7000 gate (middle pin) | moved it to the source (left pin) |
-| SDA stuck LOW | no 5 V on the drain side, so the MOSFET pulled SDA down | added a 5 V rail from the ESP32 5V pin |
-| still 0 devices | sources were on GPIO 36/37 instead of 37/38 | moved them to 38 (SDA) and 37 (SCL) |
-| LED yellow at idle, pink/light blue instead of green/red | RGB LED is common anode (LOW = on) | added `!` in `rgb_set()` to flip the values |
-| keypad on strapping pins (0, 45) | bad first pin choice | moved keypad to GPIO 9–16 |
